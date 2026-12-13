@@ -78,6 +78,7 @@ export default async function Home({ searchParams }) {
           aria-label="Search items"
         />
         {type !== "all" && <input type="hidden" name="type" value={type} />}
+        {status !== "open" && <input type="hidden" name="status" value={status} />}
         <button className="btn btn-primary" type="submit">
           Search
         </button>

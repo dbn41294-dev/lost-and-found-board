@@ -13,10 +13,11 @@ export default async function MyPostsPage() {
     [user.id]
   );
 
-  const claims = await query("SELECT item_id, COUNT(*) AS n FROM claims GROUP BY item_id");
-  const claimCount = new Map(claims.map((row) => [row.item_id, row.n]));
+  const mine = "(SELECT id FROM items WHERE user_id = ?)";
   const messages = await query(
-    "SELECT t.item_id, COUNT(*) AS n FROM messages m JOIN threads t ON t.id = m.thread_id GROUP BY t.item_id"
+    `SELECT t.item_id, COUNT(*) AS n FROM messages m JOIN threads t ON t.id = m.thread_id
+     WHERE t.item_id IN ${mine} GROUP BY t.item_id`,
+    [user.id]
   );
   const messageCount = new Map(messages.map((row) => [row.item_id, row.n]));
 
@@ -61,8 +62,7 @@ export default async function MyPostsPage() {
                   </Link>
                   <div className="meta">
                     📍 {item.place} · {when(item.event_date || item.created_at)} ·{" "}
-                    {claimCount.get(item.id) || 0} claim(s) · {messageCount.get(item.id) || 0}{" "}
-                    message(s)
+                    {messageCount.get(item.id) || 0} message(s)
                   </div>
                 </div>
                 <div className="row">

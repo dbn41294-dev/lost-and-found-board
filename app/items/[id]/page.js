@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { one, query } from "@/lib/db";
+import { one } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { when, whenTime } from "@/lib/util";
 import {
-  claimItem,
-  decideClaim,
   deleteItem,
   reopenItem,
   reportItem,
@@ -20,7 +18,7 @@ export default async function ItemPage({ params, searchParams }) {
   const { id } = await params;
   const sp = await searchParams;
   const item = await one(
-    `SELECT i.*, u.name AS owner_name, u.phone AS owner_phone, u.email AS owner_email
+    `SELECT i.*, u.name AS owner_name
      FROM items i JOIN users u ON u.id = i.user_id WHERE i.id = ?`,
     [Number(id)]
   );
@@ -30,18 +28,6 @@ export default async function ItemPage({ params, searchParams }) {
   const isOwner = user && user.id === item.user_id;
   const isAdmin = user && user.role === "admin";
   if (item.hidden && !isOwner && !isAdmin) notFound();
-
-  const claims = isOwner || isAdmin
-    ? await query(
-        `SELECT c.*, u.name, u.email FROM claims c JOIN users u ON u.id = c.user_id
-         WHERE c.item_id = ? ORDER BY c.created_at DESC`,
-        [item.id]
-      )
-    : [];
-
-  const myClaim = user
-    ? await one("SELECT * FROM claims WHERE item_id = ? AND user_id = ?", [item.id, user.id])
-    : null;
 
   return (
     <>
@@ -117,37 +103,10 @@ export default async function ItemPage({ params, searchParams }) {
                   Contact {item.owner_name}
                 </button>
               </form>
-
-              <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "16px 0" }} />
-
-              <h2 style={{ fontSize: 15 }}>Claim this item</h2>
-              <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>
-                Say something only the owner knows. Example: a scratch, a sticker, the wallpaper.
-              </p>
-              <form action={claimItem.bind(null, item.id)} className="stack">
-                <textarea
-                  className="textarea"
-                  name="answer"
-                  required
-                  style={{ minHeight: 80 }}
-                  defaultValue={myClaim ? myClaim.answer : ""}
-                  placeholder="How do we know it is yours?"
-                />
-                <button className="btn" type="submit">
-                  {myClaim ? "Update my claim" : "Send my claim"}
-                </button>
-              </form>
-              {myClaim && (
-                <p className="hint">
-                  Your claim is <strong>{myClaim.status}</strong>.
-                </p>
-              )}
             </div>
           )}
 
-          {(isOwner || isAdmin) && (
-            <>
-              {isOwner && (
+          {isOwner && (
                 <div className="panel">
                   <h2>Your controls</h2>
                   <p className="muted" style={{ fontSize: 13.5, marginTop: 0 }}>
@@ -176,7 +135,7 @@ export default async function ItemPage({ params, searchParams }) {
                 </div>
               )}
 
-              {isAdmin && !isOwner && (
+          {isAdmin && !isOwner && (
                 <div className="panel">
                   <h2>Admin</h2>
                   <div className="row">
@@ -193,43 +152,6 @@ export default async function ItemPage({ params, searchParams }) {
                   </div>
                 </div>
               )}
-
-              <div className="panel">
-                <h2>Claims ({claims.length})</h2>
-                {claims.length === 0 ? (
-                  <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-                    Nobody has claimed this item yet.
-                  </p>
-                ) : (
-                  <div className="stack">
-                    {claims.map((c) => (
-                      <div key={c.id} className="panel" style={{ padding: 12 }}>
-                        <div className="spread">
-                          <strong>{c.name}</strong>
-                          <span className={`tag ${c.status === "accepted" ? "tag-found" : "tag-done"}`}>
-                            {c.status}
-                          </span>
-                        </div>
-                        <p style={{ margin: "8px 0", fontSize: 14 }}>{c.answer}</p>
-                        <div className="row">
-                          <form action={decideClaim.bind(null, c.id, "accept")}>
-                            <button className="btn btn-ok btn-sm" type="submit">
-                              Accept
-                            </button>
-                          </form>
-                          <form action={decideClaim.bind(null, c.id, "reject")}>
-                            <button className="btn btn-sm" type="submit">
-                              Reject
-                            </button>
-                          </form>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
 
           {user && !isOwner && (
             <div className="panel">

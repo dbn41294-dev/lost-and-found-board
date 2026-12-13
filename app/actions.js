@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { query, one, run, hashPassword, verifyPassword } from "@/lib/db";
-import { photoExt, savePhoto } from "@/lib/uploads";
+import { one, run, hashPassword, verifyPassword } from "@/lib/db";
+import { photoExt, savePhoto, deletePhoto } from "@/lib/uploads";
 import { createSession, destroySession, currentUser, requireUser } from "@/lib/auth";
 import { COLLEGE_DOMAIN, CATEGORIES } from "@/lib/config";
 
@@ -13,6 +13,13 @@ function text(formData, key) {
 
 function back(pathname, message) {
   redirect(`${pathname}?error=${encodeURIComponent(message)}`);
+}
+
+// Only follow in-app paths, never //example.com
+function safePath(value) {
+  const path = String(value || "");
+  if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return "/";
+  return path;
 }
 
 /* ---------- account ---------- */
@@ -46,7 +53,7 @@ export async function login(formData) {
   if (!user || !(await verifyPassword(password, user.password_hash)))
     redirect(`/login?error=${encodeURIComponent("Wrong email or password.")}&next=${encodeURIComponent(next)}`);
   await createSession(Number(user.id));
-  redirect(next.startsWith("/") ? next : "/");
+  redirect(safePath(next));
 }
 
 export async function logout() {
@@ -73,9 +80,8 @@ export async function createItem(formData) {
   const description = text(formData, "description");
   const place = text(formData, "place");
   const eventDate = text(formData, "event_date");
-  const category = CATEGORIES.includes(text(formData, "category"))
-    ? text(formData, "category")
-    : "Other";
+  const chosen = text(formData, "category");
+  const category = CATEGORIES.includes(chosen) ? chosen : "Other";
 
   if (title.length < 3) back("/new", "Give the item a short title.");
   if (!place) back("/new", "Say where it was lost or found.");
@@ -126,61 +132,16 @@ export async function deleteItem(itemId) {
   const item = await one("SELECT * FROM items WHERE id = ?", [Number(itemId)]);
   if (!item || (item.user_id !== user.id && user.role !== "admin")) redirect("/");
   const go = item.user_id === user.id ? "/mine" : "/admin";
+  await deletePhoto(item.photo);
   await run("DELETE FROM messages WHERE thread_id IN (SELECT id FROM threads WHERE item_id = ?)", [
     Number(itemId),
   ]);
   await run("DELETE FROM threads WHERE item_id = ?", [Number(itemId)]);
-  await run("DELETE FROM claims WHERE item_id = ?", [Number(itemId)]);
   await run("DELETE FROM reports WHERE item_id = ?", [Number(itemId)]);
   await run("DELETE FROM items WHERE id = ?", [Number(itemId)]);
   revalidatePath("/");
   revalidatePath(go);
   redirect(go);
-}
-
-/* ---------- claims ---------- */
-
-export async function claimItem(itemId, formData) {
-  const user = await requireUser(`/items/${itemId}`);
-  const item = await one("SELECT * FROM items WHERE id = ?", [Number(itemId)]);
-  if (!item) redirect("/");
-  if (item.user_id === user.id) back(`/items/${itemId}`, "This is your own post.");
-  const answer = text(formData, "answer");
-  const existing = await one("SELECT id FROM claims WHERE item_id = ? AND user_id = ?", [
-    Number(itemId),
-    user.id,
-  ]);
-  if (existing) {
-    await run("UPDATE claims SET answer = ? WHERE id = ?", [answer, existing.id]);
-  } else {
-    await run("INSERT INTO claims (item_id, user_id, answer) VALUES (?, ?, ?)", [
-      Number(itemId),
-      user.id,
-      answer,
-    ]);
-  }
-  const thread = await openThread(item, user.id);
-  redirect(`/chats/${thread}`);
-}
-
-export async function decideClaim(claimId, decision) {
-  const user = await requireUser("/");
-  const claim = await one("SELECT * FROM claims WHERE id = ?", [Number(claimId)]);
-  if (!claim) redirect("/");
-  const item = await one("SELECT * FROM items WHERE id = ?", [claim.item_id]);
-  if (!item || (item.user_id !== user.id && user.role !== "admin")) redirect("/");
-  if (decision === "reject") {
-    await run("UPDATE claims SET status = 'rejected' WHERE id = ?", [claim.id]);
-  } else {
-    await run("UPDATE claims SET status = 'accepted' WHERE id = ?", [claim.id]);
-    await run("UPDATE claims SET status = 'rejected' WHERE item_id = ? AND id != ?", [
-      item.id,
-      claim.id,
-    ]);
-    await run("UPDATE items SET status = 'resolved' WHERE id = ?", [item.id]);
-  }
-  revalidatePath(`/items/${item.id}`);
-  redirect(`/items/${item.id}`);
 }
 
 /* ---------- chat ---------- */

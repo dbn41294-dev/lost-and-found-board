@@ -11,6 +11,3 @@ public/uploads
 .env
 .env.local
 .env*.local
-/freebuff-sites-build/
-/.open-next/
-/.wrangler/

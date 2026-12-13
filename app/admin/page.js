@@ -16,7 +16,6 @@ export default async function AdminPage() {
     `SELECT (SELECT COUNT(*) FROM items) AS items,
             (SELECT COUNT(*) FROM items WHERE status = 'open') AS open_items,
             (SELECT COUNT(*) FROM users WHERE role = 'student') AS students,
-            (SELECT COUNT(*) FROM claims) AS claims,
             (SELECT COUNT(*) FROM reports WHERE resolved = 0) AS open_reports`
   );
 
@@ -32,7 +31,8 @@ export default async function AdminPage() {
   );
 
   const users = await query(
-    `SELECT u.*, (SELECT COUNT(*) FROM items WHERE user_id = u.id) AS posts
+    `SELECT u.id, u.name, u.email, u.role, u.created_at,
+            (SELECT COUNT(*) FROM items WHERE user_id = u.id) AS posts
      FROM users u ORDER BY u.role = 'admin' DESC, u.created_at DESC`
   );
 
@@ -41,7 +41,7 @@ export default async function AdminPage() {
       <h1>Admin</h1>
       <p className="lead">
         {stats.open_reports} open report(s) · {stats.items} posts · {stats.students} students ·{" "}
-        {stats.claims} claims · {stats.open_items} still open
+        {stats.open_items} still open
       </p>
 
       <div className="panel">

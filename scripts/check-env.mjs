@@ -18,8 +18,17 @@ load(".env");
 const password = process.env.ADMIN_PASSWORD || "";
 if (!password || password === "admin1234") {
   console.error(
-    "\nRefusing to start: set ADMIN_PASSWORD in .env.local to your own password.\n" +
+    "\nRefusing to start: set ADMIN_PASSWORD to your own password.\n" +
       'The example password "admin1234" is not allowed.\n'
+  );
+  process.exit(1);
+}
+
+// A build does not sign cookies, so only check the secret before dev and start.
+const building = process.env.npm_lifecycle_event === "prebuild";
+if (!building && (process.env.SESSION_SECRET || "").length < 32) {
+  console.error(
+    "\nRefusing to start: set SESSION_SECRET to a random text of 32 characters or more.\n"
   );
   process.exit(1);
 }

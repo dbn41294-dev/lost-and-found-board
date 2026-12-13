@@ -20,8 +20,14 @@ if (!isBuild) {
   const password = process.env.ADMIN_PASSWORD || "";
   if (!password || password === "admin1234") {
     throw new Error(
-      "Refusing to start: set ADMIN_PASSWORD in .env.local to your own password. " +
+      "Refusing to start: set ADMIN_PASSWORD to your own password. " +
         'The example password "admin1234" is not allowed.'
+    );
+  }
+  const secret = process.env.SESSION_SECRET || "";
+  if (secret.length < 32) {
+    throw new Error(
+      "Refusing to start: set SESSION_SECRET to a random text of 32 characters or more."
     );
   }
 }
