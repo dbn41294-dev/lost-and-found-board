@@ -15,7 +15,7 @@ You can run it on your own computer. You can also publish it on the internet.
 The app needs a program called Node.js to run.
 
 1. Go to <https://nodejs.org>.
-2. Download the version marked **LTS** (it is 22 or newer).
+2. Download the version marked **LTS** (it is 22.5 or newer).
 3. Install it. Click Next until it finishes.
 
 To check, open a terminal and type:
@@ -24,7 +24,7 @@ To check, open a terminal and type:
 node -v
 ```
 
-You should see a number like `v22` or higher.
+You should see a number like `v22.5` or higher.
 
 ### Step 2: Open a terminal in the project folder
 
@@ -76,6 +76,10 @@ Wait for the words **Ready**. Then open <http://localhost:3000> in your
 browser.
 
 To stop the app, press `Ctrl` and `C` together in the terminal.
+
+**If port 3000 is busy:** the app will say `Port 3000 is in use ... using port
+3001 instead`. It then gives a different address, like
+`http://localhost:3001`. Open that address.
 
 **Tip:** `npm run dev` is for testing. To run the normal version:
 
@@ -159,6 +163,8 @@ five settings is missing or wrong. The message says which one.
 - If you change `SESSION_SECRET` later, all users must log in again.
 - The first publish makes the admin account. Use the same `ADMIN_PASSWORD`
   after that, or you cannot log in.
+- The live site starts with empty data. Posts and users on your computer do
+  not move to the site. Students must sign up again on the live site.
 
 ---
 
@@ -170,4 +176,5 @@ five settings is missing or wrong. The message says which one.
 | `Refusing to start: set SESSION_SECRET` | Add a random text of 32 or more characters. |
 | `Only emails that end with @anurag.edu.in` | Log in with a college email, not a Gmail address. |
 | The page says "This site can't be reached" | The app is not running. Type `npm run dev` again. |
-| `EADDRINUSE` | Another copy is already open on port 3000. Close the other terminal. |
+| `Port 3000 is in use ... using port 3001` | Your app is open on a different address. Open the address it prints. |
+| `EADDRINUSE` (from `npm start`) | Another copy already uses port 3000. Close the other terminal, then run `npm start` again. |
