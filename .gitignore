@@ -1,0 +1,16 @@
+node_modules
+.next
+.open-next
+.wrangler
+freebuff-sites-build
+data
+public/uploads
+*.log
+
+# Secrets: admin password and session secret.
+.env
+.env.local
+.env*.local
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
